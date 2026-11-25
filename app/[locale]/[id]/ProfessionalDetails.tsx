@@ -10,7 +10,7 @@ function Detail({ title, value }: { title: string; value: ReactNode }) {
   if (!value) return null;
   return (
     <div className="flex gap-2 flex-wrap sm:flex-nowrap sm:justify-between sm:grid grid-cols-2">
-      <p className="nowrap min-w-fit">{title}: </p>
+      <p className="whitespace-nowrap min-w-fit">{title}: </p>
       <p className="font-bold sm:font-normal">{value}</p>
     </div>
   );
@@ -46,7 +46,11 @@ export default function ProfessionalDetails({
       )}
       <Detail
         title={dict.candidate.desiredWorkload}
-        value={`${candidate.desiredWorkload}%`}
+        value={
+          candidate.desiredWorkload
+            ? `${candidate.desiredWorkload}%`
+            : undefined
+        }
       />
     </div>
   );

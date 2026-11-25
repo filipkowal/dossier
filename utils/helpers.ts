@@ -48,12 +48,10 @@ export function isLocale(value: string): value is Locale {
 }
 
 export function getIdFromPathname(pathname: string) {
-  const localePattern = i18n.locales.map((locale) => `\/${locale}\/`).join("|");
-  const regex = new RegExp(`(${localePattern})[a-z0-9-]+`);
-
-  const id = pathname
-    .match(regex)?.[0]
-    .replace(new RegExp(`\/(${i18n.locales.join("|")})\/`), "");
+  const regex = new RegExp(
+    `^\\/(?:${i18n.locales.join("|")})\\/([a-z0-9-]+)(?:\\/|$)`
+  );
+  const id = pathname.match(regex)?.[1];
 
   if (!id) {
     throw new Error("No id found in pathname: " + pathname);
@@ -87,9 +85,9 @@ export function getLocale(headers: Headers): string | undefined {
 }
 
 export function isLoginPage(pathname: string) {
-  return i18n.locales.some((locale) =>
-    pathname.match(new RegExp(`\/${locale}\/[a-z0-9-]+\/login`))
-  );
+  return new RegExp(
+    `^\\/(?:${i18n.locales.join("|")})\\/[a-z0-9-]+\\/login\\/?$`
+  ).test(pathname);
 }
 
 export function pathnameIsMissingLocale(pathname: string) {
@@ -140,9 +138,6 @@ export async function staticImageDataToBuffer(
   },
   cookie: RequestCookie | undefined
 ) {
-  if (process.env.NODE_ENV === "development") {
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-  }
   // Ensure the src is an absolute URL
   const absoluteUrl = `${process.env.NEXT_PUBLIC_BASE_URL}${staticImageData.src}`;
 
@@ -244,17 +239,14 @@ export async function mergePdfs(
   newPdfPromise: Promise<PDFDocument>,
   pdfDossierPromise: Promise<Response | null> | undefined
 ) {
-  let pdfDossierBytes: ArrayBuffer | undefined;
-  let newPdf: PDFDocument | undefined = undefined;
+  const [dossierResponse, newPdf] = await Promise.all([
+    pdfDossierPromise,
+    newPdfPromise,
+  ]);
 
-  try {
-    [pdfDossierBytes, newPdf] = await Promise.all([
-      await (await pdfDossierPromise)?.arrayBuffer(),
-      await newPdfPromise,
-    ]);
-  } catch (error) {
-    throw error;
-  }
+  const pdfDossierBytes = dossierResponse?.ok
+    ? await dossierResponse.arrayBuffer()
+    : undefined;
 
   // Load the original PDF
   const existingPdfDoc = pdfDossierBytes

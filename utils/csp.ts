@@ -16,7 +16,8 @@ const isDev = process.env.NODE_ENV === "development";
  */
 export function buildCsp(nonce: string) {
   // 'unsafe-eval' is needed only by React/Turbopack tooling in development.
-  const scriptSrc = `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${
+  // 'wasm-unsafe-eval' allows pdf.js worker WebAssembly modules without enabling JS eval().
+  const scriptSrc = `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${
     isDev ? " 'unsafe-eval'" : ""
   }`;
   const sameOriginOnly = [
@@ -36,7 +37,7 @@ export function buildCsp(nonce: string) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    `connect-src 'self' ${new URL(SERVER_URL).origin} https://*.digitalent.cloud${
+    `connect-src 'self' blob: ${new URL(SERVER_URL).origin} https://*.digitalent.cloud${
       isDev ? " ws: wss:" : ""
     }`,
   ].join("; ");

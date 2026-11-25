@@ -11,29 +11,26 @@ import {
 } from "./utils";
 import { buildCsp } from "./utils/csp";
 
-const PUBLIC_FILE = /\.(.*)$/;
+const PUBLIC_FILE = /\.[^/]+$/;
 
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const locale = getLocale(request.headers);
 
-  // Skip file requests
-
-  if (PUBLIC_FILE.test(pathname)) return;
-
-  if (
-    pathname.includes("/images") ||
-    pathname.includes("/fonts") ||
-    pathname.includes("sentry")
-  )
-    return;
-
-  // Add locale to path if missing
-
+  // Skip root-level static files and asset folders, then add locale if missing.
+  // Localized routes (/en/..., /de/..., /fr/...) must never skip auth or CSP.
   if (pathnameIsMissingLocale(pathname)) {
-    return NextResponse.redirect(
-      new URL(`/${locale}${pathname ? `/${pathname}` : ""}`, request.url)
-    );
+    if (
+      PUBLIC_FILE.test(pathname) ||
+      pathname.startsWith("/images/") ||
+      pathname.startsWith("/fonts/")
+    ) {
+      return;
+    }
+
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = `/${locale}/${pathname.replace(/^\/+/, "")}`;
+    return NextResponse.redirect(redirectUrl);
   }
 
   // Content Security Policy for every response that renders a page. Next.js picks the
@@ -76,17 +73,18 @@ export async function proxy(request: NextRequest) {
   // Redirect to login if not authorized
   if (!isLoginPage(pathname) && !isAuthorized) {
     const pathSegments = pathname.split("/");
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = `/${pathSegments[1]}/${id}/login/`;
+    redirectUrl.search = "";
 
-    const newPath = `/${pathSegments[1]}/${pathSegments[2]}/login/`;
-    const url = new URL(newPath, request.url);
-
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(redirectUrl);
   }
 
   // Redirect to home if authorized and on login page
   if (isLoginPage(pathname) && isAuthorized) {
-    console.log('redirecting further to "/"');
-    return NextResponse.redirect(request.url.replace("/login", ""));
+    const redirectUrl = request.nextUrl.clone();
+    redirectUrl.pathname = pathname.replace(/\/login\/?$/, "");
+    return NextResponse.redirect(redirectUrl);
   }
   // Otherwise, continue
 

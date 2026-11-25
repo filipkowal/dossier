@@ -34,14 +34,16 @@ export async function postData(endpoint: string, data?: any) {
     throw new Error(rawResponse.statusText);
   }
 
-  let content;
-  try {
-    content = await rawResponse.json();
-  } catch (e) {
-    content = {};
+  const text = await rawResponse.text();
+  if (!text) {
+    return undefined;
   }
 
-  return content;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
 }
 
 export async function getData({

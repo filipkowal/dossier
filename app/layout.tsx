@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import "./globals.css";
 import localFont from "next/font/local";
 import { Merriweather } from "next/font/google";
 import { headers } from "next/headers";

@@ -29,10 +29,11 @@ export default function ContactDetails({
             ""
           )}
 
-          {candidate.linkedIn && (
+          {candidate.linkedIn && /^https?:\/\//i.test(candidate.linkedIn) && (
             <Link
               href={candidate.linkedIn}
               target="_blank"
+              rel="noopener noreferrer"
               className="block whitespace-nowrap overflow-hidden text-ellipsis max-w-full"
             >
               <Image

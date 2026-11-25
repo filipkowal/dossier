@@ -8,7 +8,6 @@ import AvatarMale from "@/public/avatar-male.webp";
 import AvatarFemale from "@/public/avatar-female.webp";
 import { cookies } from "next/headers";
 import ImageWithPlaceholder from "@/components/ImageWithPlaceholder";
-import { revalidateMainPathAction } from "@/utils/actions";
 import ProfessionalDetails from "./ProfessionalDetails";
 import ContactDetails from "./ContactDetails";
 import ActionButtons from "./ActionButtons";
@@ -37,7 +36,6 @@ export default async function Home({
     ]);
   } catch (error) {
     if (error instanceof HttpError && error.status === 410) {
-      await revalidateMainPathAction({ locale: locale as Locale, id });
       redirect(`/${locale}/${id}/expired`);
     }
     if (error instanceof HttpError && error.status === 404) {

@@ -66,7 +66,8 @@ export default function ImageWithPlaceholder({
     />
   ) : (
     <div
-      className={`${className} w-${width}px h-${height}px bg-digitalent-blue pulse-brightness`}
+      style={{ width, height }}
+      className={`${className} bg-digitalent-blue pulse-brightness`}
     />
   );
 }

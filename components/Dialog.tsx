@@ -37,10 +37,7 @@ export default function Dialog({
   const ref = useRef<HTMLDialogElement>(null);
 
   function closeDialog(event: React.MouseEvent<HTMLDialogElement, MouseEvent>) {
-    if (
-      event.target instanceof HTMLDialogElement &&
-      event.target.id === "dialog"
-    ) {
+    if (event.target === ref.current) {
       setIsOpen(false);
     }
   }
@@ -53,7 +50,6 @@ export default function Dialog({
   return (
     <dialog
       onClick={closeDialog}
-      id="dialog"
       ref={ref}
       style={{ overflowY: "auto", maxHeight: "100vh" }}
       className="fixed inset-0 m-auto z-50 bg-digitalent-gray-light transform overflow-hidden text-digitalent-blue text-left align-middle shadow-all-sides transition-all w-240 max-w-full"

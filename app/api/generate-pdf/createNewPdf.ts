@@ -46,10 +46,8 @@ export default async function createNewPdf(
     "Merriweather-Regular.ttf"
   );
 
-  const stolzlBytes = readFileSync(path.resolve(__dirname, stolzlPath));
-  const merriweatherBytes = readFileSync(
-    path.resolve(__dirname, merriweatherPath)
-  );
+  const stolzlBytes = readFileSync(stolzlPath);
+  const merriweatherBytes = readFileSync(merriweatherPath);
 
   const font = await pdfDoc.embedFont(merriweatherBytes);
   const boldFont = await pdfDoc.embedFont(stolzlBytes);
