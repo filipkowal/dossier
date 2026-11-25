@@ -2,26 +2,8 @@
 const nextConfig = {
   images: {
     minimumCacheTTL: 86400, // 1 day
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "digitalent.ch",
-      },
-      {
-        protocol: "https",
-        hostname: "*digitalent.cloud",
-      },
-      {
-        protocol: "https",
-        hostname: "fonts.gstatic.com",
-      },
-      { protocol: "https", hostname: "*vercel-insights.com" },
-      { protocol: "https", hostname: "vercel-insights.com" },
-      { protocol: "https", hostname: "*sentry.io" },
-      { protocol: "https", hostname: "sentry.io" },
-      { protocol: "https", hostname: "fonts.gstatic.com" },
-      { protocol: "https", hostname: "virtserver.swaggerhub.com" },
-    ],
+    // No remotePatterns: every next/image src is a static import or a data: URI
+    // (see ImageWithPlaceholder), so the optimizer never needs to fetch remote hosts.
   },
 };
 
