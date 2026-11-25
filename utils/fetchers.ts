@@ -67,10 +67,8 @@ export async function getData({
   });
 
   if (!res.ok) {
-    throw new HttpError(
-      `HTTP ERROR! ${endpoint} status: ${res.status} cookie: ${cookie?.name} ${cookie?.value}`,
-      res.status
-    );
+    // Never include the cookie here: this message ends up in server logs.
+    throw new HttpError(`HTTP ERROR! ${endpoint} status: ${res.status}`, res.status);
   }
 
   try {
