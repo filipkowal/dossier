@@ -62,22 +62,28 @@ export function getIdFromPathname(pathname: string) {
   return id;
 }
 
+function isValidLocaleTag(tag: string) {
+  try {
+    Intl.getCanonicalLocales(tag);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function getLocale(headers: Headers): string | undefined {
   const negotiatorHeaders: Record<string, string> = {};
   headers.forEach((value, key) => (negotiatorHeaders[key] = value));
 
-  let expectedLanguages = new Negotiator({
-    headers: negotiatorHeaders,
-  }).languages();
+  // matchLocale throws on anything that isn't a valid BCP 47 tag, such as "*" (which Negotiator
+  // also returns when there's no Accept-Language header) or "en_US". Drop those; an empty list
+  // falls back to the default locale.
+  const expectedLanguages = new Negotiator({ headers: negotiatorHeaders })
+    .languages()
+    .filter(isValidLocaleTag);
   // @ts-ignore locales are readonly
   const availableLocales: string[] = i18n.locales;
-  return matchLocale(
-    expectedLanguages?.length === 1 && expectedLanguages[0] === "*" // Negotiator returns ["*"] if no Accept-Language header is present
-      ? ["en"]
-      : expectedLanguages,
-    availableLocales,
-    i18n.defaultLocale
-  );
+  return matchLocale(expectedLanguages, availableLocales, i18n.defaultLocale);
 }
 
 export function isLoginPage(pathname: string) {
