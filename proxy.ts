@@ -9,6 +9,7 @@ import {
   pathnameIsMissingLocale,
   isLoggedIn,
 } from "./utils";
+import { buildCsp } from "./utils/csp";
 
 const PUBLIC_FILE = /\.(.*)$/;
 
@@ -35,19 +36,41 @@ export async function proxy(request: NextRequest) {
     );
   }
 
+  // Content Security Policy for every response that renders a page. Next.js picks the
+  // nonce up from the request header and adds it to its own scripts.
+
+  const nonce = btoa(crypto.randomUUID());
+  const csp = buildCsp(nonce);
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("Content-Security-Policy", csp.enforced);
+
+  const withCsp = (response: NextResponse) => {
+    response.headers.set("Content-Security-Policy", csp.enforced);
+    response.headers.set("Content-Security-Policy-Report-Only", csp.reportOnly);
+    return response;
+  };
+
   // Auth redirection
 
   let id;
   try {
     id = getIdFromPathname(pathname);
   } catch (error) {
-    return NextResponse.rewrite(new URL(`/not-found`, request.url));
+    return withCsp(
+      NextResponse.rewrite(new URL(`/not-found`, request.url), {
+        request: { headers: requestHeaders },
+      })
+    );
   }
 
   const isAuthorized = await isLoggedIn(id, request.cookies.get(`token-${id}`));
 
   if (isAuthorized === 404) {
-    return NextResponse.rewrite(new URL(`/not-found`, request.url));
+    return withCsp(
+      NextResponse.rewrite(new URL(`/not-found`, request.url), {
+        request: { headers: requestHeaders },
+      })
+    );
   }
 
   // Redirect to login if not authorized
@@ -67,7 +90,7 @@ export async function proxy(request: NextRequest) {
   }
   // Otherwise, continue
 
-  return NextResponse.next();
+  return withCsp(NextResponse.next({ request: { headers: requestHeaders } }));
 }
 
 export const config = {
