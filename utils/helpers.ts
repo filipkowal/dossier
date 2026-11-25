@@ -36,6 +36,17 @@ export function addHighComma(value?: string) {
   return commaSeparated;
 }
 
+// Dossier ids are lowercase letters, digits and hyphens (the same set getIdFromPathname accepts).
+const DOSSIER_ID_PATTERN = /^[a-z0-9-]+$/;
+
+export function isValidDossierId(id: string) {
+  return DOSSIER_ID_PATTERN.test(id);
+}
+
+export function isLocale(value: string): value is Locale {
+  return (i18n.locales as readonly string[]).includes(value);
+}
+
 export function getIdFromPathname(pathname: string) {
   const localePattern = i18n.locales.map((locale) => `\/${locale}\/`).join("|");
   const regex = new RegExp(`(${localePattern})[a-z0-9-]+`);

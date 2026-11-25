@@ -85,7 +85,7 @@ export async function getCandidate(
   cookie?: RequestCookie
 ): Promise<GetCandidateResponse> {
   const response = await getData({
-    endpoint: `candidate/${id}`,
+    endpoint: `candidate/${encodeURIComponent(id)}`,
     locale,
     cookie,
   });
@@ -99,7 +99,7 @@ export async function getUser(
   cookie?: RequestCookie
 ): Promise<GetUserResponse> {
   const response = await getData({
-    endpoint: `user/${id}`,
+    endpoint: `user/${encodeURIComponent(id)}`,
     locale,
     cookie,
   });
@@ -114,7 +114,7 @@ export async function getPdfDossierUrl(
 ): Promise<GetPdfDossierUrlResponse | undefined> {
   try {
     const result = await getData({
-      endpoint: `candidate/${id}/pdf`,
+      endpoint: `candidate/${encodeURIComponent(id)}/pdf`,
       locale,
       cookie,
     });
@@ -130,7 +130,7 @@ export async function getRelationshipManager(
   cookie?: RequestCookie
 ): Promise<GetRelatnshipManagerResponse> {
   const response = await getData({
-    endpoint: `relationshipManager/${id}`,
+    endpoint: `relationshipManager/${encodeURIComponent(id)}`,
     locale,
     cookie,
   });
@@ -153,7 +153,7 @@ export async function inviteCandidate(
     }[];
   }
 ) {
-  const response = await postData(`${locale}/candidate/${id}/invite`, data);
+  const response = await postData(`${locale}/candidate/${encodeURIComponent(id)}/invite`, data);
 
   return response;
 }
@@ -163,7 +163,7 @@ export async function rejectCandidate(
   reason: string,
   message: string
 ) {
-  const response = await postData(`candidate/${id}/reject`, {
+  const response = await postData(`candidate/${encodeURIComponent(id)}/reject`, {
     reason,
     message,
   });
@@ -172,7 +172,7 @@ export async function rejectCandidate(
 }
 
 export async function sendMessage(id: string, message: string) {
-  const response = await postData(`sendMessage/${id}`, {
+  const response = await postData(`sendMessage/${encodeURIComponent(id)}`, {
     message,
   });
 
@@ -180,13 +180,13 @@ export async function sendMessage(id: string, message: string) {
 }
 
 export async function sendCode(id: string, locale: Locale) {
-  const response = await postData(`${locale}/auth/sendCode/${id}`);
+  const response = await postData(`${locale}/auth/sendCode/${encodeURIComponent(id)}`);
 
   return response;
 }
 
 export async function logIn({ id, code }: { id: string; code: string }) {
-  const response = await postData(`auth/login/${id}`, { code });
+  const response = await postData(`auth/login/${encodeURIComponent(id)}`, { code });
 
   return response;
 }
@@ -197,7 +197,7 @@ export async function isLoggedIn(
 ): Promise<boolean | number | undefined> {
   try {
     const response: GetIsLoggedInResponse = await getData({
-      endpoint: `auth/isLoggedIn/${id}`,
+      endpoint: `auth/isLoggedIn/${encodeURIComponent(id)}`,
       cookie,
     });
 
@@ -212,7 +212,7 @@ export async function isLoggedIn(
 }
 
 export async function logout(id: string) {
-  const response = await postData(`auth/logout/${id}`);
+  const response = await postData(`auth/logout/${encodeURIComponent(id)}`);
 
   return response;
 }

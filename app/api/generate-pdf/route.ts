@@ -3,7 +3,8 @@ import {
   getCandidate,
   getUser,
   getPdfDossierUrl,
-  Locale,
+  isLocale,
+  isValidDossierId,
   mergePdfs,
 } from "@/utils";
 import createNewPdf from "./createNewPdf";
@@ -15,9 +16,8 @@ export async function GET(req: NextRequest) {
   try {
     const searchParams = req.nextUrl.searchParams;
 
-    const locale: Locale = searchParams.get("locale") as Locale;
+    const locale = searchParams.get("locale");
     const id = searchParams.get("id");
-    const cookie = req.cookies.get(`token-${id}`);
 
     if (!locale || !id) {
       return new Response("Missing locale or id", {
@@ -25,6 +25,16 @@ export async function GET(req: NextRequest) {
         headers: { "Content-Type": "text/plain" },
       });
     }
+
+    // Both values end up in backend URL paths; this route isn't covered by proxy.ts.
+    if (!isLocale(locale) || !isValidDossierId(id)) {
+      return new Response("Invalid locale or id", {
+        status: 400,
+        headers: { "Content-Type": "text/plain" },
+      });
+    }
+
+    const cookie = req.cookies.get(`token-${id}`);
 
     const pdfDossierUrl = await getPdfDossierUrl(locale, id, cookie);
 
