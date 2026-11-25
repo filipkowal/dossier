@@ -7,7 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "schema": "npx openapi-typescript openApi.yml --output schema.ts"
+    "schema": "npx openapi-typescript openApi.yml --output schema.ts",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -35,6 +39,7 @@
     "transliteration": "^2.7.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/html-to-text": "^9.0.4",
     "@types/negotiator": "^0.6.5",
     "@types/node": "^26.6.10",
@@ -46,7 +51,8 @@
     "eslint-import-resolver-typescript": "^4.4.5",
     "postcss": "^8.5.33",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "@types/react": "19.3.3",
