@@ -1,4 +1,5 @@
 import { Candidate, Dictionary } from "@/utils";
+import sanitizeHtml from "sanitize-html";
 
 export default function LongCandidateInfo({
   candidate,
@@ -38,8 +39,10 @@ function Section({
     <>
       <h2 className="text-xl font-title mb-4 mt-8 sm:my-8">{dict[name]}</h2>
       <div
+        // Backend rich text: sanitize on the server (default allowlist strips scripts,
+        // event handlers, javascript: URLs, iframes and inline styles).
         dangerouslySetInnerHTML={{
-          __html: content || "",
+          __html: sanitizeHtml(content),
         }}
         className="[&>ul]:my-2 [&>ol]:my-2"
       ></div>
