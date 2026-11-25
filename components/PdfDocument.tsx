@@ -44,6 +44,8 @@ const PdfDocument: React.FC<PdfDocumentProps> = ({ fileUrl, parentWidth }) => {
   return (
     <Document
       file={fileContent}
+      // react-pdf v11 enables Suspense by default; keep the inline loading/error behaviour instead of throwing to the route's error boundary
+      suspense={false}
       onLoadError={(error) => {}}
       onLoadSuccess={onDocumentLoadSuccess}
       className={"flex flex-col items-center justify-center"}
