@@ -17,16 +17,24 @@ It provides an interface to:
 ## Monthly dependency upgrades
 
 `.github/workflows/monthly-upgrade.yml` runs on the 1st of each month (or by hand from
-the Actions tab, optionally as a dry run). Claude Code upgrades the dependencies on a new
-`bot/deps-…` branch from `testing`, following `.github/upgrade/playbook.md`. The checks
-above and a Gemini review decide whether the result is pushed to `testing`; Claude gets
-one round to fix what they find. Every run opens an issue assigned to the repository
-owner with the report, the review and a test checklist.
+the Actions tab, optionally as a dry run) on a new `bot/deps-…` branch from `testing`.
+Three Claude Code sessions (Claude Opus 5.5), each starting with a fresh context:
 
-The agents can't change the tests, the workflow, the security setup (`proxy.ts`,
-`utils/csp.ts`, `next.config.js`) or their own configuration; a run that does is not
-pushed. Changes to those are for people to make.
+1. **Upgrade** the dependencies (`.github/upgrade/playbook.md`), then the checks above run.
+2. **Review and improve** step 1's work (`.github/upgrade/review.md`), then the checks run
+   again.
+3. **Final check**, read-only, with the closest look at step 2's changes
+   (`.github/upgrade/final-check.md`). It approves or rejects.
 
-Setup: repository secrets `ANTHROPIC_API_KEY` and `GEMINI_API_KEY`; optionally the
-repository variable `TESTING_PREVIEW_URL` (the `testing` branch preview on Vercel),
-which the issue links to. The workflow file must be on `main` for the schedule to run.
+The workflow pushes to `testing` only if the checks pass and step 3 approves; it never
+touches `main`. Every run opens an issue assigned to the repository owner with the
+report, the review notes, the final check, the cost and a test checklist for the
+[`testing` preview](https://dossier-git-testing-filipkowals-projects.vercel.app/).
+
+The sessions can't push, can't change the tests, the workflow, the security setup
+(`proxy.ts`, `utils/csp.ts`, `next.config.js`) or their own configuration; a run that
+changes those is not pushed. Changes to those are for people to make.
+
+Setup: the repository secret `ANTHROPIC_API_KEY` (or `CLAUDE_CODE_OAUTH_TOKEN` from
+`claude setup-token`). The workflow file must be on `main` for the schedule and the
+Run button to appear.

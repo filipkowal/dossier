@@ -1,10 +1,15 @@
-# Monthly dependency upgrade: Claude upgrades, scripted checks and Gemini's review decide,
-# and the result is pushed to `testing` only if both pass. Every run opens an issue
+# Monthly dependency upgrade. Three Claude Code sessions, each with a fresh context:
+#   1. upgrade, 2. review and improve, 3. final check (read-only).
+# Scripted checks run after steps 1 and 2. The result is pushed to `testing` only if the
+# checks pass and step 3 approves; `main` is never touched. Every run opens an issue
 # assigned to the repository owner. See .github/scripts/monthly-upgrade.sh.
 #
-# Needs repository secrets ANTHROPIC_API_KEY and GEMINI_API_KEY. Optional repository
-# variables: TESTING_PREVIEW_URL (linked in the issue), UPGRADE_CLAUDE_MODEL and
-# UPGRADE_GEMINI_MODEL (otherwise each CLI's default model).
+# The schedule and the Run button come from this file on `main`; the run itself works on
+# `testing` (and uses the scripts and prompts from `testing`).
+#
+# Credentials, as a repository secret (Settings → Secrets and variables → Actions):
+# ANTHROPIC_API_KEY, or CLAUDE_CODE_OAUTH_TOKEN from `claude setup-token` to use a Claude
+# subscription instead. If both are set, the API key is used.
 name: Monthly dependency upgrade
 
 on:
@@ -32,19 +37,20 @@ jobs:
     timeout-minutes: 200
     env:
       BASE_BRANCH: testing
-      # Pinned so a CLI release can't change the agents' behaviour unnoticed. Bump on purpose.
-      CLAUDE_CODE_VERSION: "2.1.332"
-      GEMINI_CLI_VERSION: "0.71.1"
-      # Hard cap on Claude's API spend per session (the upgrade and the fix round).
-      CLAUDE_BUDGET_USD: "15"
-      CLAUDE_MODEL: ${{ vars.UPGRADE_CLAUDE_MODEL }}
-      GEMINI_MODEL: ${{ vars.UPGRADE_GEMINI_MODEL }}
+      PREVIEW_URL: https://dossier-git-testing-filipkowals-projects.vercel.app/
+      # Pinned so a CLI release can't change the sessions' behaviour unnoticed. Bump on purpose.
+      CLAUDE_CODE_VERSION: "2.1.337"
+      CLAUDE_MODEL: claude-opus-5-5
+      # Caps on Claude's estimated spend per session (with an API key, that's what you pay).
+      CLAUDE_BUDGET_UPGRADE_USD: "25"
+      CLAUDE_BUDGET_REVIEW_USD: "15"
+      CLAUDE_BUDGET_CHECK_USD: "10"
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.BASE_BRANCH }}
           fetch-depth: 0
-          # Keep the token out of .git/config, where the agents could use it to push.
+          # Keep the token out of .git/config, where a Claude session could use it to push.
           persist-credentials: false
 
       - uses: actions/setup-node@v7
@@ -60,12 +66,12 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
 
-      - name: Upgrade, check and review
+      - name: Upgrade, review and check
         timeout-minutes: 170
         run: bash .github/scripts/monthly-upgrade.sh
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
       - name: Push and open the issue
         if: always()
@@ -74,7 +80,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run || false }}
           ISSUE_ASSIGNEE: ${{ github.repository_owner }}
-          PREVIEW_URL: ${{ vars.TESTING_PREVIEW_URL }}
 
       - name: Upload reports and logs
         if: always()

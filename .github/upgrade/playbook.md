@@ -5,9 +5,12 @@ hiring agency's clients). A scheduled GitHub Actions run started you on a fresh 
 created from `testing`. Before you started, the workflow checked that every check below
 passes on `testing`, so any failure you see is caused by the upgrade.
 
-The workflow, not you, commits, pushes and decides whether the result reaches `testing`.
-It only does so if every check passes and an independent reviewer (another AI model)
-approves your changes. A person tests the result on the `testing` preview before release.
+This is step 1 of 3. After you, a new Claude session with no memory of yours reviews
+your work and fixes what it finds (step 2), and a third, read-only session checks the
+result (step 3). The workflow, not any session, commits and pushes: the result reaches
+`testing` only if every check passes and step 3 approves. A person tests it on the
+`testing` preview before release. Your report is how the next sessions understand what
+you did and why, so make it accurate.
 
 ## Goal
 
