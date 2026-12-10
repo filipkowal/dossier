@@ -38,7 +38,7 @@ export default function Checkbox({
           : inverse
           ? `ring-digitalent-gray-light bg-digitalent-blue checked:bg-digitalent-green hover:checked:bg-digitalent-green
           border-digitalent-gray-light text-digitalent-gray-light focus:ring-digitalent-gray-light focus:checked:ring-digitalent-green focus:checked:bg-digitalent-green checked:ring-digitalent-green`
-          : `ring-digitalent-blue bg-digitalent-gray-light checked:bg-digitalent-blue hover:checked:bg-digitialent-blue
+          : `ring-digitalent-blue bg-digitalent-gray-light checked:bg-digitalent-blue hover:checked:bg-digitalent-blue
           border-digitalent-blue text-digitalent-blue focus:ring-digitalent-blue`
       }
       `}

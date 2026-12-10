@@ -2,26 +2,27 @@
 const nextConfig = {
   images: {
     minimumCacheTTL: 86400, // 1 day
-    remotePatterns: [
+    // No remotePatterns: every next/image src is a static import or a data: URI
+    // (see ImageWithPlaceholder), so the optimizer never needs to fetch remote hosts.
+  },
+  poweredByHeader: false,
+  async headers() {
+    // The nonce-based Content-Security-Policy is set per request in proxy.ts.
+    // HSTS is left to the hosting platform (Vercel sends it by default).
+    return [
       {
-        protocol: "https",
-        hostname: "digitalent.ch",
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=()",
+          },
+        ],
       },
-      {
-        protocol: "https",
-        hostname: "*digitalent.cloud",
-      },
-      {
-        protocol: "https",
-        hostname: "fonts.gstatic.com",
-      },
-      { protocol: "https", hostname: "*vercel-insights.com" },
-      { protocol: "https", hostname: "vercel-insights.com" },
-      { protocol: "https", hostname: "*sentry.io" },
-      { protocol: "https", hostname: "sentry.io" },
-      { protocol: "https", hostname: "fonts.gstatic.com" },
-      { protocol: "https", hostname: "virtserver.swaggerhub.com" },
-    ],
+    ];
   },
 };
 

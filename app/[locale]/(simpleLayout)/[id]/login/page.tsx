@@ -5,7 +5,7 @@ import { getDictionary } from "@/utils";
 export default async function LoginPage({
   params,
 }: {
-  params: Promise<{ locale: Locale; id: Locale }>;
+  params: Promise<{ locale: Locale; id: string }>;
 }) {
   const resolvedParams = await params;
   const dict = await getDictionary(resolvedParams.locale);

@@ -109,14 +109,20 @@ function useInactivityToast(
   const initialSecondsLeft = initialMsLeft / 1000;
   const [counter, setCounter] = useState(initialSecondsLeft);
   const toastCounterIdRef = useRef("remainingTime");
+  const isToastShownRef = useRef(false);
 
   const decrToastCounter = useCallback(() => {
     setCounter((secondsLeft) => secondsLeft - 1);
   }, []);
 
   const resetToastCounter = useCallback(() => {
-    setCounter(initialSecondsLeft);
-    toast.dismiss(toastCounterIdRef.current);
+    setCounter((prev) =>
+      prev === initialSecondsLeft ? prev : initialSecondsLeft
+    );
+    if (isToastShownRef.current) {
+      isToastShownRef.current = false;
+      toast.dismiss(toastCounterIdRef.current);
+    }
   }, [initialSecondsLeft]);
 
   // Display inactivity message
@@ -128,6 +134,7 @@ function useInactivityToast(
     );
     // Display inactivity message
     if (counter < 11 && counter > 0) {
+      isToastShownRef.current = true;
       toast.custom(messageDiv, {
         id: toastCounterIdRef.current,
         duration: 90000,
@@ -135,8 +142,9 @@ function useInactivityToast(
       });
     }
 
-    // on inactiviy timout restart -> restart secondsLeft
-    if (counter === initialSecondsLeft || counter <= 0) {
+    // on inactivity timeout restart -> restart secondsLeft
+    if ((counter === initialSecondsLeft || counter <= 0) && isToastShownRef.current) {
+      isToastShownRef.current = false;
       toast.dismiss(toastCounterIdRef.current);
     }
   }, [counter, dict.inactivityCounter, initialSecondsLeft]);
@@ -291,7 +299,7 @@ export const useInviteForm = ({
 
       revalidateMainPathAction({ locale, id });
 
-      setSuccessMessage(response);
+      setSuccessMessage(typeof response === "string" ? response : "");
 
       if (showNoForm) {
         setIsOpen(true);

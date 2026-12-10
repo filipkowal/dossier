@@ -35,8 +35,7 @@ export default function PdfButton({
         link.download =
           response.headers
             .get("Content-Disposition")
-            ?.match(/filename=.*/)?.[0]
-            ?.split("=")[1] || "candidate-dossier.pdf";
+            ?.match(/filename="?([^";]+)"?/)?.[1] || "candidate-dossier.pdf";
         link.click();
         window.URL.revokeObjectURL(url);
       } else {

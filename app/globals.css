@@ -38,25 +38,27 @@
   --digitalent-mine: #363636;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 
-ul li {
-  list-style: disc;
-  margin-left: 1.2rem;
-  padding-left: 0.5rem;
-}
+  ul li {
+    list-style: disc;
+    margin-left: 1.2rem;
+    padding-left: 0.5rem;
+  }
 
-ol li {
-  list-style: decimal;
-  margin-left: 1.2rem;
-  padding-left: 0.5rem;
-}
+  ol li {
+    list-style: decimal;
+    margin-left: 1.2rem;
+    padding-left: 0.5rem;
+  }
 
-* {
-  box-sizing: border-box;
+  * {
+    box-sizing: border-box;
+  }
 }
 
 ::-webkit-scrollbar {
@@ -95,30 +97,30 @@ select:-webkit-autofill:focus {
   --tw-ring-offset-width: 2px;
 }
 
-input:focus:not([class^="MuiInput"]),
-textarea:focus:not([class^="MuiInput"]),
-select:focus:not([class^="MuiInput"]),
-input:focus-visible:not([class^="MuiInput"]),
-textarea:focus-visible:not([class^="MuiInput"]),
-select:focus-visible:not([class^="MuiInput"]),
-[type="text"]:focus:not([class^="MuiInput"]),
-[type="email"]:focus:not([class^="MuiInput"]),
-[type="url"]:focus:not([class^="MuiInput"]),
-[type="password"]:focus:not([class^="MuiInput"]),
-[type="number"]:focus:not([class^="MuiInput"]),
-[type="date"]:focus:not([class^="MuiInput"]),
-[type="datetime-local"]:focus:not([class^="MuiInput"]),
-[type="month"]:focus:not([class^="MuiInput"]),
-[type="search"]:focus:not([class^="MuiInput"]),
-[type="tel"]:focus:not([class^="MuiInput"]),
-[type="time"]:focus:not([class^="MuiInput"]),
-[type="week"]:focus:not([class^="MuiInput"]),
-[multiple]:focus:not([class^="MuiInput"]),
-[role="button"]:focus:not([class^="MuiInput"]),
-[type="button"]:focus:not([class^="MuiInput"]),
-[type="reset"]:focus:not([class^="MuiInput"]),
-[type="submit"]:focus:not([class^="MuiInput"]),
-[type="file"]:focus:not([class^="MuiInput"]) {
+input:focus:not([class*="Mui"]),
+textarea:focus:not([class*="Mui"]),
+select:focus:not([class*="Mui"]),
+input:focus-visible:not([class*="Mui"]),
+textarea:focus-visible:not([class*="Mui"]),
+select:focus-visible:not([class*="Mui"]),
+[type="text"]:focus:not([class*="Mui"]),
+[type="email"]:focus:not([class*="Mui"]),
+[type="url"]:focus:not([class*="Mui"]),
+[type="password"]:focus:not([class*="Mui"]),
+[type="number"]:focus:not([class*="Mui"]),
+[type="date"]:focus:not([class*="Mui"]),
+[type="datetime-local"]:focus:not([class*="Mui"]),
+[type="month"]:focus:not([class*="Mui"]),
+[type="search"]:focus:not([class*="Mui"]),
+[type="tel"]:focus:not([class*="Mui"]),
+[type="time"]:focus:not([class*="Mui"]),
+[type="week"]:focus:not([class*="Mui"]),
+[multiple]:focus:not([class*="Mui"]),
+[role="button"]:focus:not([class*="Mui"]),
+[type="button"]:focus:not([class*="Mui"]),
+[type="reset"]:focus:not([class*="Mui"]),
+[type="submit"]:focus:not([class*="Mui"]),
+[type="file"]:focus:not([class*="Mui"]) {
   outline: none;
   --tw-ring-offset-width: 1px;
   --tw-ring-offset-color: var(--digitalent-gray-dark);
@@ -153,11 +155,13 @@ label.Mui-error {
   border-width: 1px !important;
 }
 
-.MuiInputBase-root.Mui-error {
+.MuiInputBase-root.Mui-error,
+.MuiPickersInputBase-root.Mui-error {
   box-shadow: inset 0 0 0 1.6px red !important;
 }
 
-input[class^="MuiInput"]:focus {
+input[class^="MuiInput"]:focus,
+input[class^="MuiPickersInput"]:focus {
   box-shadow: none;
   border-color: var(--digitalent-gray-dark) !important;
   --tw-ring-color: var(--digitalent-gray-dark) !important;
@@ -168,12 +172,15 @@ input[class^="MuiInput"] {
   border-color: var(--digitalent-gray-dark) !important;
   --tw-ring-color: var(--digitalent-gray-dark) !important;
   color: var(--digitalent-gray-dark) !important;
-}
-
-input[class^="MuiInput"] {
   font-family: var(--font-merriweather) !important;
   background: transparent;
   padding: 1rem;
+}
+
+.MuiPickersInputBase-root,
+.MuiPickersSectionList-root {
+  font-family: var(--font-merriweather) !important;
+  color: var(--digitalent-gray-dark) !important;
 }
 
 .MuiFormLabel-root {
@@ -184,7 +191,8 @@ input[class^="MuiInput"] {
   padding-top: 0;
 }
 
-.MuiInputBase-root {
+.MuiInputBase-root,
+.MuiPickersInputBase-root {
   border-radius: 0px !important;
   border: none;
   box-shadow: inset 0 0 0 1.6px var(--digitalent-gray-dark);

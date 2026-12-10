@@ -36,13 +36,22 @@ export function addHighComma(value?: string) {
   return commaSeparated;
 }
 
-export function getIdFromPathname(pathname: string) {
-  const localePattern = i18n.locales.map((locale) => `\/${locale}\/`).join("|");
-  const regex = new RegExp(`(${localePattern})[a-z0-9-]+`);
+// Dossier ids are lowercase letters, digits and hyphens (the same set getIdFromPathname accepts).
+const DOSSIER_ID_PATTERN = /^[a-z0-9-]+$/;
 
-  const id = pathname
-    .match(regex)?.[0]
-    .replace(new RegExp(`\/(${i18n.locales.join("|")})\/`), "");
+export function isValidDossierId(id: string) {
+  return DOSSIER_ID_PATTERN.test(id);
+}
+
+export function isLocale(value: string): value is Locale {
+  return (i18n.locales as readonly string[]).includes(value);
+}
+
+export function getIdFromPathname(pathname: string) {
+  const regex = new RegExp(
+    `^\\/(?:${i18n.locales.join("|")})\\/([a-z0-9-]+)(?:\\/|$)`
+  );
+  const id = pathname.match(regex)?.[1];
 
   if (!id) {
     throw new Error("No id found in pathname: " + pathname);
@@ -51,28 +60,34 @@ export function getIdFromPathname(pathname: string) {
   return id;
 }
 
+function isValidLocaleTag(tag: string) {
+  try {
+    Intl.getCanonicalLocales(tag);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function getLocale(headers: Headers): string | undefined {
   const negotiatorHeaders: Record<string, string> = {};
   headers.forEach((value, key) => (negotiatorHeaders[key] = value));
 
-  let expectedLanguages = new Negotiator({
-    headers: negotiatorHeaders,
-  }).languages();
+  // matchLocale throws on anything that isn't a valid BCP 47 tag, such as "*" (which Negotiator
+  // also returns when there's no Accept-Language header) or "en_US". Drop those; an empty list
+  // falls back to the default locale.
+  const expectedLanguages = new Negotiator({ headers: negotiatorHeaders })
+    .languages()
+    .filter(isValidLocaleTag);
   // @ts-ignore locales are readonly
   const availableLocales: string[] = i18n.locales;
-  return matchLocale(
-    expectedLanguages?.length === 1 && expectedLanguages[0] === "*" // Negotiator returns ["*"] if no Accept-Language header is present
-      ? ["en"]
-      : expectedLanguages,
-    availableLocales,
-    i18n.defaultLocale
-  );
+  return matchLocale(expectedLanguages, availableLocales, i18n.defaultLocale);
 }
 
 export function isLoginPage(pathname: string) {
-  return i18n.locales.some((locale) =>
-    pathname.match(new RegExp(`\/${locale}\/[a-z0-9-]+\/login`))
-  );
+  return new RegExp(
+    `^\\/(?:${i18n.locales.join("|")})\\/[a-z0-9-]+\\/login\\/?$`
+  ).test(pathname);
 }
 
 export function pathnameIsMissingLocale(pathname: string) {
@@ -123,9 +138,6 @@ export async function staticImageDataToBuffer(
   },
   cookie: RequestCookie | undefined
 ) {
-  if (process.env.NODE_ENV === "development") {
-    process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-  }
   // Ensure the src is an absolute URL
   const absoluteUrl = `${process.env.NEXT_PUBLIC_BASE_URL}${staticImageData.src}`;
 
@@ -227,17 +239,14 @@ export async function mergePdfs(
   newPdfPromise: Promise<PDFDocument>,
   pdfDossierPromise: Promise<Response | null> | undefined
 ) {
-  let pdfDossierBytes: ArrayBuffer | undefined;
-  let newPdf: PDFDocument | undefined = undefined;
+  const [dossierResponse, newPdf] = await Promise.all([
+    pdfDossierPromise,
+    newPdfPromise,
+  ]);
 
-  try {
-    [pdfDossierBytes, newPdf] = await Promise.all([
-      await (await pdfDossierPromise)?.arrayBuffer(),
-      await newPdfPromise,
-    ]);
-  } catch (error) {
-    throw error;
-  }
+  const pdfDossierBytes = dossierResponse?.ok
+    ? await dossierResponse.arrayBuffer()
+    : undefined;
 
   // Load the original PDF
   const existingPdfDoc = pdfDossierBytes

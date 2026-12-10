@@ -10,7 +10,12 @@ interface PdfDocumentProps {
   parentWidth?: number;
 }
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.mjs`;
+// Bundle the worker and serve it from our own origin (no third-party CDN, CSP-friendly).
+// Must stay in this module, next to <Document>, per react-pdf's docs.
+pdfjs.GlobalWorkerOptions.workerSrc = new URL(
+  "pdfjs-dist/build/pdf.worker.min.mjs",
+  import.meta.url
+).toString();
 
 const PdfDocument: React.FC<PdfDocumentProps> = ({ fileUrl, parentWidth }) => {
   const [numPages, setNumPages] = useState(0);
@@ -44,6 +49,8 @@ const PdfDocument: React.FC<PdfDocumentProps> = ({ fileUrl, parentWidth }) => {
   return (
     <Document
       file={fileContent}
+      // react-pdf v11 enables Suspense by default; keep the inline loading/error behaviour instead of throwing to the route's error boundary
+      suspense={false}
       onLoadError={(error) => {}}
       onLoadSuccess={onDocumentLoadSuccess}
       className={"flex flex-col items-center justify-center"}

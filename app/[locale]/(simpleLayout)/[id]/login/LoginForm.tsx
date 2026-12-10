@@ -38,13 +38,13 @@ export default function LoginForm({
       router.push(`/${locale}/${id}`);
       router.refresh();
     } catch (e) {
+      setIsLoadingLogin(false);
       if (e instanceof Error && e.message === "wrongCode") {
         toast.error(dict["wrongCode"]);
         return;
       }
 
       toast.error(dict["authError"]);
-      setIsLoadingLogin(false);
     }
   };
 
@@ -54,7 +54,11 @@ export default function LoginForm({
       const successText = await sendCode(id, locale);
 
       inputRef.current?.focus();
-      toast.success(successText || dict.toastSuccess);
+      toast.success(
+        typeof successText === "string" && successText
+          ? successText
+          : dict.toastSuccess
+      );
 
       setIsCodeSent(true);
     } catch {

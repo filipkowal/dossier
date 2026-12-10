@@ -1,4 +1,5 @@
 "use client";
+import "./globals.css";
 import { ErrorPage } from "@/components";
 import { type Locale } from "@/i18n-config";
 import { useParams } from "next/navigation";
