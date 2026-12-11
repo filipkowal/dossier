@@ -250,7 +250,7 @@ export async function mergePdfs(
 
   // Load the original PDF
   const existingPdfDoc = pdfDossierBytes
-    ? await PDFDocument.load(pdfDossierBytes, { ignoreEncryption: true })
+    ? await PDFDocument.load(pdfDossierBytes)
     : null;
 
   // Merge the existing PDF into the new PDF

@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  allowedDevOrigins: ['digitalent.cloud'],
   images: {
     minimumCacheTTL: 86400, // 1 day
     // No remotePatterns: every next/image src is a static import or a data: URI
