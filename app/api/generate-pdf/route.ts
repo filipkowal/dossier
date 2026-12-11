@@ -13,6 +13,7 @@ import createNewPdf from "./createNewPdf";
 import { transliterate as tr } from "transliteration";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
 export async function GET(req: NextRequest) {
   try {
@@ -38,9 +39,10 @@ export async function GET(req: NextRequest) {
 
     const cookie = req.cookies.get(`token-${id}`);
 
-    const [candidate, user] = await Promise.all([
+    const [candidate, user, pdfDossierUrl] = await Promise.all([
       getCandidate(locale, id, cookie),
       getUser(locale, id, cookie),
+      getPdfDossierUrl(locale, id, cookie),
     ]);
 
     if (!user.canDownloadPdf) {
@@ -49,8 +51,6 @@ export async function GET(req: NextRequest) {
         headers: { "Content-Type": "text/plain" },
       });
     }
-
-    const pdfDossierUrl = await getPdfDossierUrl(locale, id, cookie);
 
     let pdfDossierPromise: Promise<Response | null> | undefined;
     if (pdfDossierUrl) {
@@ -95,11 +95,21 @@ export async function GET(req: NextRequest) {
         .replace(/^-|-$/g, "") || "candidate-Dossier";
     const filename = `${safeBasename}.pdf`;
 
-    const pdfArrayBuffer = new ArrayBuffer(mergedPdf.byteLength);
-    new Uint8Array(pdfArrayBuffer).set(mergedPdf);
-    const pdfBlob = new Blob([pdfArrayBuffer], { type: "application/pdf" });
+    const chunkSize = 64 * 1024;
+    let offset = 0;
+    const pdfStream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (offset >= mergedPdf.byteLength) {
+          controller.close();
+          return;
+        }
+        const end = Math.min(offset + chunkSize, mergedPdf.byteLength);
+        controller.enqueue(mergedPdf.subarray(offset, end));
+        offset = end;
+      },
+    });
 
-    return new Response(pdfBlob, {
+    return new Response(pdfStream, {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
