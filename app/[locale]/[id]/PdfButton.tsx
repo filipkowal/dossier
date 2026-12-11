@@ -36,8 +36,10 @@ export default function PdfButton({
           response.headers
             .get("Content-Disposition")
             ?.match(/filename="?([^";]+)"?/)?.[1] || "candidate-dossier.pdf";
+        document.body.appendChild(link);
         link.click();
-        window.URL.revokeObjectURL(url);
+        link.remove();
+        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
       } else {
         toast.error(
           "Failed to generate PDF: " + // @fixme add error translations

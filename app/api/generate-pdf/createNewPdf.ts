@@ -15,6 +15,30 @@ import {
 } from "./constants";
 import getHelpers from "./getHelpers";
 
+let cachedAssets:
+  | {
+      stolzlBytes: Buffer;
+      merriweatherBytes: Buffer;
+      logoBytes: Buffer;
+    }
+  | undefined;
+
+function getPdfAssets() {
+  if (!cachedAssets) {
+    const publicDir = path.join(process.cwd(), "public");
+    cachedAssets = {
+      stolzlBytes: readFileSync(
+        path.join(publicDir, "fonts", "Stolzl-Medium.ttf")
+      ),
+      merriweatherBytes: readFileSync(
+        path.join(publicDir, "fonts", "Merriweather-Regular.ttf")
+      ),
+      logoBytes: readFileSync(path.join(publicDir, "logo-black-name-sm.png")),
+    };
+  }
+  return cachedAssets;
+}
+
 export default async function createNewPdf(
   candidate: Candidate,
   locale: Locale,
@@ -31,23 +55,9 @@ export default async function createNewPdf(
   let page = pdfDoc.addPage([595, 842]); // A4 size
   const { height: pageHeight, width: pageWidth } = page.getSize();
 
-  // Load fonts
+  // Load fonts and logo
 
-  const stolzlPath = path.join(
-    process.cwd(),
-    "public",
-    "fonts",
-    "Stolzl-Medium.ttf"
-  );
-  const merriweatherPath = path.join(
-    process.cwd(),
-    "public",
-    "fonts",
-    "Merriweather-Regular.ttf"
-  );
-
-  const stolzlBytes = readFileSync(stolzlPath);
-  const merriweatherBytes = readFileSync(merriweatherPath);
+  const { stolzlBytes, merriweatherBytes, logoBytes } = getPdfAssets();
 
   const font = await pdfDoc.embedFont(merriweatherBytes);
   const boldFont = await pdfDoc.embedFont(stolzlBytes);
@@ -73,8 +83,6 @@ export default async function createNewPdf(
 
   // Add dt logo
 
-  const logoPath = path.join(process.cwd(), "public", "logo-black-name-sm.png");
-  const logoBytes = readFileSync(logoPath);
   const logo = await pdfDoc.embedPng(logoBytes);
   const logoDims = logo.scale(0.4);
   page.drawImage(logo, {
