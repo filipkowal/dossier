@@ -4,8 +4,16 @@
 // It behaves like the real backend where the app depends on it: the login sets a
 // `token-<id>` cookie, every data endpoint requires it, and the browser calls it
 // cross-origin with credentials (CORS).
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { createServer, type IncomingMessage } from "node:http";
+import {
+  PDFDocument,
+  PDFName,
+  StandardFonts,
+  concatTransformationMatrix,
+  drawObject,
+  popGraphicsState,
+  pushGraphicsState,
+} from "pdf-lib";
 import {
   APP_ORIGIN,
   CV_TEXT,
@@ -31,13 +39,55 @@ const PHOTO = Buffer.from(
   "base64"
 );
 
+// Valid 8×8 solid-black JBIG2 stream (ITU-T T.88 embedded segments: Page Info + MMR Generic Region + End of Page).
+// Exercises pdf.js's WASM image decoder (jbig2.wasm via wasmUrl), which scanned MRC PDFs depend on.
+const JBIG2_BLACK_8X8 = Buffer.from(
+  "AAAAADAAAQAAABMAAAAIAAAACAAAAAAAAAAAAAAAAAAAAScAAQAAABkAAAAIAAAACAAAAAAAAAAAAAEmov/+ACACAAAAAjEAAQAAAAA=",
+  "base64"
+);
+
 export type RecordedRequest = { method: string; path: string; body: unknown };
 
-async function makePdf(label: string, pages: number, size: [number, number]) {
+async function makePdf(
+  label: string,
+  pages: number,
+  size: [number, number],
+  { withJbig2OnPage2 = false }: { withJbig2OnPage2?: boolean } = {}
+) {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   for (let i = 1; i <= pages; i++) {
-    doc.addPage(size).drawText(`${label} ${i}`, { x: 40, y: size[1] - 60, size: 24, font });
+    const page = doc.addPage(size);
+    page.drawText(`${label} ${i}`, { x: 40, y: size[1] - 60, size: 24, font });
+
+    if (withJbig2OnPage2 && i === 2) {
+      const imgRef = doc.context.register(
+        doc.context.stream(JBIG2_BLACK_8X8, {
+          Type: "XObject",
+          Subtype: "Image",
+          Width: 8,
+          Height: 8,
+          ColorSpace: "DeviceGray",
+          BitsPerComponent: 1,
+          Filter: "JBIG2Decode",
+        })
+      );
+      page.node.setXObject(PDFName.of("ImJbig2"), imgRef);
+      // Draw a 200×200 pt black square centered on the page.
+      page.pushOperators(
+        pushGraphicsState(),
+        concatTransformationMatrix(
+          200,
+          0,
+          0,
+          200,
+          (size[0] - 200) / 2,
+          (size[1] - 200) / 2
+        ),
+        drawObject("ImJbig2"),
+        popGraphicsState()
+      );
+    }
   }
   return Buffer.from(await doc.save());
 }
@@ -65,7 +115,10 @@ function isAuthenticated(req: IncomingMessage, id: string) {
 export async function startMockBackend() {
   const recorded: RecordedRequest[] = [];
   const files: Record<string, { type: string; body: Buffer }> = {
-    "/files/cv.pdf": { type: "application/pdf", body: await makePdf(CV_TEXT, 2, A4) },
+    "/files/cv.pdf": {
+      type: "application/pdf",
+      body: await makePdf(CV_TEXT, 2, A4, { withJbig2OnPage2: true }),
+    },
     // A5, so tests can tell the appended backend dossier apart from the generated A4 pages.
     "/files/dossier.pdf": {
       type: "application/pdf",

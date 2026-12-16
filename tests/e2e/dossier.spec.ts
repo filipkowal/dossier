@@ -25,6 +25,14 @@ test.beforeEach(async ({ page }) => {
     if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) {
       problems.push(`console.error: ${message.text()}`);
     }
+    if (
+      message.type() === "warning" &&
+      /Unable to decode image|Jbig2Error|JpxError|missing `(?:wasm|cMap|standardFontData|icc)Url`|Ensure that the `/i.test(
+        message.text()
+      )
+    ) {
+      problems.push(`console.warn: ${message.text()}`);
+    }
   });
   page.on("response", (response) => {
     if (response.status() >= 400) problems.push(`HTTP ${response.status()}: ${response.url()}`);
@@ -84,6 +92,39 @@ test("renders the CV with react-pdf", async ({ page }) => {
     `${CV_TEXT} 1`,
     { timeout: 30_000 }
   );
+
+  // Page 2 embeds a JBIG2 image centered on the page; verify jbig2.wasm decoded and painted it.
+  const page2Canvas = pages.nth(1).locator("canvas");
+  await expect(page2Canvas).toBeVisible();
+  await expect
+    .poll(
+      () =>
+        page2Canvas.evaluate((canvas: HTMLCanvasElement) => {
+          if (canvas.width === 0 || canvas.height === 0) return null;
+          const probe = document.createElement("canvas");
+          probe.width = 1;
+          probe.height = 1;
+          const ctx = probe.getContext("2d", { willReadFrequently: true });
+          if (!ctx) return null;
+          const sample = (x: number, y: number) => {
+            ctx.clearRect(0, 0, 1, 1);
+            ctx.drawImage(canvas, x, y, 1, 1, 0, 0, 1, 1);
+            return Array.from(ctx.getImageData(0, 0, 1, 1).data);
+          };
+          return {
+            center: sample(
+              Math.floor(canvas.width / 2),
+              Math.floor(canvas.height / 2)
+            ),
+            corner: sample(4, 4),
+          };
+        }),
+      { timeout: 30_000 }
+    )
+    .toEqual({
+      center: [0, 0, 0, 255],
+      corner: [255, 255, 255, 255],
+    });
 });
 
 test("invites the candidate with an availability slot", async ({ page }) => {

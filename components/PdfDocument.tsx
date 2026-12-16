@@ -17,6 +17,16 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   import.meta.url
 ).toString();
 
+// Static pdf.js runtime assets (JBIG2/CCITT/OpenJPEG/QCMS WASM decoders, CMaps,
+// standard fonts and ICC profiles), copied from pdfjs-dist into public/pdfjs/.
+// Defined at module scope so the object identity stays stable across renders.
+const pdfOptions = {
+  cMapUrl: "/pdfjs/cmaps/",
+  iccUrl: "/pdfjs/iccs/",
+  standardFontDataUrl: "/pdfjs/standard_fonts/",
+  wasmUrl: "/pdfjs/wasm/",
+};
+
 const PdfDocument: React.FC<PdfDocumentProps> = ({ fileUrl, parentWidth }) => {
   const [numPages, setNumPages] = useState(0);
   const [fileContent, setFileContent] = useState<Blob | null>(null);
@@ -49,6 +59,7 @@ const PdfDocument: React.FC<PdfDocumentProps> = ({ fileUrl, parentWidth }) => {
   return (
     <Document
       file={fileContent}
+      options={pdfOptions}
       // react-pdf v11 enables Suspense by default; keep the inline loading/error behaviour instead of throwing to the route's error boundary
       suspense={false}
       onLoadError={(error) => {}}
