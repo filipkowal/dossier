@@ -23,7 +23,8 @@ export async function proxy(request: NextRequest) {
     if (
       PUBLIC_FILE.test(pathname) ||
       pathname.startsWith("/images/") ||
-      pathname.startsWith("/fonts/")
+      pathname.startsWith("/fonts/") ||
+      pathname.startsWith("/pdfjs/")
     ) {
       return;
     }
